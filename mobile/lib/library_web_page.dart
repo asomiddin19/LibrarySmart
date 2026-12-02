@@ -40,7 +40,7 @@ class _LibraryWebPageState extends State<LibraryWebPage> {
           if (mounted) setState(() => loading = false);
         },
         onWebResourceError: (failure) {
-          if (!failure.isForMainFrame) return;
+          if (failure.isForMainFrame != true) return;
           if (mounted) setState(() {
             loading = false;
             error = 'Web-sahifani yuklab bo‘lmadi: ${failure.description}';
