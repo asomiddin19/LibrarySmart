@@ -13,7 +13,7 @@ import 'learning_pages.dart';
 import 'library_pages.dart';
 
 const server = String.fromEnvironment('LIBRARY_API_BASE',
-    defaultValue: 'https://librarysmart-api-staging.up.railway.app');
+    defaultValue: 'https://librarysmart-production.up.railway.app');
 
 class Api {
   final client = http.Client();
@@ -23,7 +23,13 @@ class Api {
   String? cookie;
   String? csrf;
   Future<void> init() async {
-    baseUrl = await storage.read(key: 'server_url') ?? server;
+    final stored = await storage.read(key: 'server_url');
+    baseUrl = stored == 'https://librarysmart-api-staging.up.railway.app' ? server : (stored ?? server);
+    if (stored == 'https://librarysmart-api-staging.up.railway.app') {
+      await storage.delete(key: 'server_url');
+      await storage.delete(key: 'session');
+      cookie = null;
+    }
     cookie = await storage.read(key: 'session');
     try {
       final oauth = await client.get(Uri.parse('$baseUrl/api/v1/auth/google/config/'));
@@ -185,7 +191,7 @@ class _LibraryAppState extends State<LibraryApp> {
   Widget build(BuildContext context) => MaterialApp(
     navigatorKey: navigatorKey,
     title: 'Library Smart',
-    theme: ThemeData(useMaterial3: true, colorSchemeSeed: Colors.indigo),
+    theme: ThemeData(useMaterial3: true, scaffoldBackgroundColor: const Color(0xFFF3F7F7), colorSchemeSeed: const Color(0xFF117B70), appBarTheme: const AppBarTheme(backgroundColor: Color(0xFFF3F7F7), foregroundColor: Color(0xFF16323B))),
     home: !ready ? const Scaffold(body: Center(child: CircularProgressIndicator()))
       : loggedIn ? Home(api: api, onLogout: () async {
           await api.request('auth/logout/', method: 'POST');
