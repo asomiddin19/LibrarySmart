@@ -71,3 +71,24 @@ class MobileApiTests(TestCase):
             json.dumps({'email': 'reader@example.test', 'password': 'StrongPassword!2406'}),
             content_type='application/json')
         self.assertEqual(response.status_code, 409)
+
+    def test_web_and_android_share_published_books(self):
+        # A book created by staff via the web database is immediately in API.
+        web_book = Book.objects.create(
+            title='Jahon asari', author='Yozuvchi',
+            category='Jahon adabiyoti', description='Elektron kitob',
+            published=True, pages=1,
+        )
+        response = self.client.get('/api/v1/books/?category=Jahon%20adabiyoti')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([b['id'] for b in response.json()['results']], [web_book.pk])
+
+    def test_mobile_format_filters_use_same_book_fields(self):
+        from django.core.files.base import ContentFile
+        self.book.pdf.save('example.pdf', ContentFile(b'%PDF-1.4\n'), save=True)
+        pdf = self.client.get('/api/v1/books/?format=pdf')
+        epub = self.client.get('/api/v1/books/?format=epub')
+        self.assertEqual(pdf.status_code, 200)
+        self.assertIn(self.book.pk, [b['id'] for b in pdf.json()['results']])
+        self.assertEqual(epub.status_code, 200)
+        self.assertNotIn(self.book.pk, [b['id'] for b in epub.json()['results']])
