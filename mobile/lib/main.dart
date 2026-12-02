@@ -329,6 +329,12 @@ class _LoginState extends State<Login> {
                 onPressed: busy ? null : googleLogin,
                 icon: const Icon(Icons.account_circle_outlined),
                 label: const Text('Google bilan kirish')),
+            const SizedBox(height: 9),
+            TextButton.icon(
+              onPressed: () => openLibraryWeb(context, widget.api.baseUrl),
+              icon: const Icon(Icons.language_rounded),
+              label: const Text('Web-saytdan foydalanish'),
+            ),
             const SizedBox(height: 17),
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
