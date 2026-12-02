@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - '.github/workflows/android-compact.yml'
+      - 'mobile/**'
 permissions:
   contents: read
 jobs:
