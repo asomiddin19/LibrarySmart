@@ -152,6 +152,13 @@ def books(request):
                        Q(description__icontains=search))
     if category:
         qs = qs.filter(category=category)
+    book_format = request.GET.get("format", "").strip().lower()
+    if book_format == "pdf":
+        qs = qs.exclude(pdf="")
+    elif book_format == "epub":
+        qs = qs.exclude(epub="")
+    elif book_format == "audio":
+        qs = qs.exclude(audio="")
     try:
         page = max(1, int(request.GET.get("page", 1)))
     except (ValueError, TypeError):
