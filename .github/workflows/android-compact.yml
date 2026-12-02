@@ -1,0 +1,49 @@
+name: Library Smart Compact Android APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/android-compact.yml'
+permissions:
+  contents: read
+jobs:
+  compact-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.38.5'
+          cache: true
+      - name: Set up Flutter Android project and analyze
+        run: |
+          flutter create --platforms android .
+          flutter pub get
+          flutter analyze --no-fatal-infos lib
+      - name: Build optimized compact per-CPU and universal APKs
+        run: |
+          flutter build apk --release --split-per-abi --tree-shake-icons --dart-define=LIBRARY_API_BASE=https://librarysmart-production.up.railway.app
+          mkdir -p compact-installers
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk compact-installers/LibrarySmart-Lite-arm32.apk
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk compact-installers/LibrarySmart-Lite-arm64.apk
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk compact-installers/LibrarySmart-Lite-x86_64.apk
+          flutter build apk --release --tree-shake-icons --dart-define=LIBRARY_API_BASE=https://librarysmart-production.up.railway.app
+          cp build/app/outputs/flutter-apk/app-release.apk compact-installers/LibrarySmart-Lite-universal.apk
+          ls -lh compact-installers
+          sha256sum compact-installers/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LibrarySmart-Compact-APK
+          path: mobile/compact-installers/*.apk
+          retention-days: 7
+          if-no-files-found: error
