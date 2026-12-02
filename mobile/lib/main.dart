@@ -351,6 +351,30 @@ class _LoginState extends State<Login> {
   );
 }
 
+/// Opens the original Library Smart website in a separate browser session.
+/// Web sign-in may be required even when the mobile API is authenticated.
+Future<void> openLibraryWeb(BuildContext context, String baseUrl,
+    {String path = '/'}) async {
+  final target = Uri.parse(baseUrl).resolve(path);
+  if (target.scheme != 'https') {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Web manzili HTTPS bo‘lishi kerak.')));
+    return;
+  }
+  try {
+    final opened = await launchUrl(target, mode: LaunchMode.externalApplication);
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Web-saytni ochib bo‘lmadi.')));
+    }
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Brauzerni ochishda xatolik yuz berdi.')));
+    }
+  }
+}
+
 class Home extends StatefulWidget {
   final Api api; final Future<void> Function() onLogout;
   const Home({super.key, required this.api, required this.onLogout});
@@ -424,6 +448,11 @@ class _HomeState extends State<Home> {
         SizedBox(width: 9),
         Text('Library Smart', style: TextStyle(fontWeight: FontWeight.w800)),
       ]), actions: [
+      IconButton(
+        icon: const Icon(Icons.language_rounded),
+        tooltip: 'Web-saytni ochish',
+        onPressed: () => openLibraryWeb(context, widget.api.baseUrl),
+      ),
       IconButton(icon: const Icon(Icons.person), tooltip: 'Profil',
         onPressed: () => Navigator.push(context, MaterialPageRoute(
           builder: (_) => ProfilePage(api: widget.api.request)))),
@@ -470,6 +499,16 @@ class _HomeState extends State<Home> {
           ])),
           Icon(Icons.menu_book_rounded, size: 43, color: Color(0xFFB9F1DE)),
         ]),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+        child: OutlinedButton.icon(
+          onPressed: () => openLibraryWeb(context, widget.api.baseUrl),
+          icon: const Icon(Icons.open_in_browser_rounded),
+          label: const Padding(
+            padding: EdgeInsets.symmetric(vertical: 11),
+            child: Text('Web kutubxonaga o‘tish')),
+        ),
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
