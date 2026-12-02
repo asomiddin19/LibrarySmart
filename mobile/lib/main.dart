@@ -214,7 +214,7 @@ class _LoginState extends State<Login> {
   static Future<void>? googleInitialization;
   final username = TextEditingController(), password = TextEditingController();
   final serverAddress = TextEditingController();
-  String error = ''; bool busy = false;
+  String error = ''; bool busy = false; bool showPassword = false;
   @override void initState() { super.initState(); serverAddress.text = widget.api.baseUrl; }
   @override void dispose() { username.dispose(); password.dispose(); serverAddress.dispose(); super.dispose(); }
   Future<void> saveServer() async {
@@ -260,34 +260,95 @@ class _LoginState extends State<Login> {
     } catch (e) { if (mounted) setState(() => error = e.toString()); }
     finally { if (mounted) setState(() => busy = false); }
   }
-  @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Library Smart — Kirish')),
-    body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440),
-      child: Padding(padding: const EdgeInsets.all(24), child: Column(
-        mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.menu_book, size: 72), const SizedBox(height: 20),
-          TextField(controller: serverAddress, autocorrect: false,
-            decoration: const InputDecoration(labelText: 'Server (HTTPS)',
-              hintText: 'https://your-staging.up.railway.app')),
-          TextButton(onPressed: busy ? null : saveServer,
-            child: const Text('Server manzilini saqlash')),
-          const SizedBox(height: 12),
-          TextField(controller: username, decoration: const InputDecoration(labelText: 'Email yoki login')),
-          TextField(controller: password, obscureText: true,
-            decoration: const InputDecoration(labelText: 'Parol')),
-          const SizedBox(height: 20), if (error.isNotEmpty) Text(error,
-            style: const TextStyle(color: Colors.red)),
-          FilledButton(onPressed: busy ? null : submit, child: const Text('Kirish')),
-          const SizedBox(height: 8),
-          TextButton(onPressed: busy ? null : register,
-            child: const Text('Yangi akkaunt yaratish (email + parol)')),
-          const SizedBox(height: 8),
-          if (widget.api.googleWebClientId.isNotEmpty)
-          OutlinedButton.icon(onPressed: busy ? null : googleLogin,
-            icon: const Icon(Icons.account_circle), label: const Text('Google orqali kirish')),
-          if (widget.api.googleWebClientId.isEmpty)
-            const Text('Google orqali kirish hozircha faollashtirilmagan.'),
-        ])))));
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: Center(child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 430),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Container(
+              padding: const EdgeInsets.all(25),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF103A43), Color(0xFF117B70)]),
+                borderRadius: BorderRadius.circular(24)),
+              child: const Column(children: [
+                Icon(Icons.auto_stories_rounded, size: 58, color: Colors.white),
+                SizedBox(height: 10),
+                Text('Library Smart', textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 29, fontWeight: FontWeight.w800,
+                    color: Colors.white)),
+                SizedBox(height: 5),
+                Text('RAQAMLI KUTUBXONA / TERDU',
+                  style: TextStyle(letterSpacing: 1.2, fontSize: 11,
+                    color: Color(0xFFB9F1DE))),
+              ]),
+            ),
+            const SizedBox(height: 22),
+            const Text('Xush kelibsiz!', style: TextStyle(
+              fontSize: 25, fontWeight: FontWeight.w800,
+              color: Color(0xFF16323B))),
+            const SizedBox(height: 4),
+            const Text('Web-saytdagi akkauntingiz bilan kiring.',
+              style: TextStyle(color: Color(0xFF647A82))),
+            const SizedBox(height: 20),
+            TextField(controller: username, keyboardType: TextInputType.emailAddress,
+              autocorrect: false,
+              decoration: const InputDecoration(
+                labelText: 'Email yoki login',
+                prefixIcon: Icon(Icons.person_outline_rounded))),
+            const SizedBox(height: 12),
+            TextField(controller: password, obscureText: !showPassword,
+              decoration: InputDecoration(
+                labelText: 'Parol',
+                prefixIcon: const Icon(Icons.lock_outline_rounded),
+                suffixIcon: IconButton(
+                  tooltip: showPassword ? 'Parolni yashirish' : 'Parolni ko‘rsatish',
+                  icon: Icon(showPassword ? Icons.visibility_off : Icons.visibility),
+                  onPressed: () => setState(() => showPassword = !showPassword)))),
+            const SizedBox(height: 16),
+            if (error.isNotEmpty) Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(error, style: const TextStyle(color: Colors.red))),
+            FilledButton.icon(
+              onPressed: busy ? null : submit,
+              icon: const Icon(Icons.login_rounded),
+              label: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(busy ? 'Tekshirilmoqda...' : 'Tizimga kirish'))),
+            const SizedBox(height: 7),
+            OutlinedButton(
+              onPressed: busy ? null : register,
+              child: const Padding(
+                padding: EdgeInsets.symmetric(vertical: 10),
+                child: Text('Yangi hisob yaratish'))),
+            if (widget.api.googleWebClientId.isNotEmpty)
+              TextButton.icon(
+                onPressed: busy ? null : googleLogin,
+                icon: const Icon(Icons.account_circle_outlined),
+                label: const Text('Google bilan kirish')),
+            const SizedBox(height: 17),
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: const Text('Server sozlamalari',
+                style: TextStyle(fontSize: 13, color: Color(0xFF647A82))),
+              children: [
+                TextField(controller: serverAddress, autocorrect: false,
+                  decoration: const InputDecoration(labelText: 'Server (HTTPS)')),
+                TextButton(onPressed: busy ? null : saveServer,
+                  child: const Text('Server manzilini saqlash')),
+              ]),
+            const SizedBox(height: 8),
+            const Text('Ma’lumotlar Library Smart serveri bilan sinxronlashtiriladi.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: Color(0xFF647A82))),
+          ]),
+        ),
+      )),
+    ),
+  );
 }
 
 class Home extends StatefulWidget {
