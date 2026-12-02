@@ -11,6 +11,7 @@ import 'pdf_reader.dart';
 import 'epub_reader.dart';
 import 'learning_pages.dart';
 import 'library_pages.dart';
+import 'library_web_page.dart';
 
 const server = String.fromEnvironment('LIBRARY_API_BASE',
     defaultValue: 'https://librarysmart-production.up.railway.app');
@@ -359,26 +360,17 @@ class _LoginState extends State<Login> {
 
 /// Opens the original Library Smart website in a separate browser session.
 /// Web sign-in may be required even when the mobile API is authenticated.
-Future<void> openLibraryWeb(BuildContext context, String baseUrl,
-    {String path = '/'}) async {
-  final target = Uri.parse(baseUrl).resolve(path);
-  if (target.scheme != 'https') {
+void openLibraryWeb(BuildContext context, String baseUrl,
+    {String path = '/'}) {
+  final uri = Uri.tryParse(baseUrl);
+  if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Web manzili HTTPS bo‘lishi kerak.')));
+      const SnackBar(content: Text('Kutubxona server manzili noto‘g‘ri.')));
     return;
   }
-  try {
-    final opened = await launchUrl(target, mode: LaunchMode.externalApplication);
-    if (!opened && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Web-saytni ochib bo‘lmadi.')));
-    }
-  } catch (_) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Brauzerni ochishda xatolik yuz berdi.')));
-    }
-  }
+  Navigator.of(context).push(MaterialPageRoute(
+    builder: (_) => LibraryWebPage(baseUrl: baseUrl, initialPath: path),
+  ));
 }
 
 class Home extends StatefulWidget {
